@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 import numpy as np
 from fastapi import Depends, FastAPI, HTTPException, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -16,14 +16,24 @@ from .db_models import Run
 MODEL_VERSION = "0.1.0"
 WARNING = "Illustrative model; not a complete or validated representation of FIA regulations."
 
-class SimulateRequest(BaseModel):
+class BoundedRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     config: RaceConfig
+
+    @field_validator("config")
+    @classmethod
+    def limit_work(cls, config: RaceConfig) -> RaceConfig:
+        # Bound the public API's event generation and lap count, without changing the engine.
+        if config.base_lap_s < 30 or config.traffic_interval_s < 1:
+            raise ValueError("Lap and traffic intervals are below API limits")
+        if max(config.sc_rate_per_hour, config.slow_zone_rate_per_hour, config.fcy_rate_per_hour) > 5:
+            raise ValueError("Neutralisation rate exceeds API limit")
+        return config
+
+class SimulateRequest(BoundedRequest):
     strategy: Strategy
 
-class CompareRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    config: RaceConfig
+class CompareRequest(BoundedRequest):
     strategy_a: Strategy
     strategy_b: Strategy
 
@@ -75,7 +85,7 @@ def compare_endpoint(request: CompareRequest, session: Session = Depends(get_ses
     return {"run_id": run_id, "model_version": MODEL_VERSION, "seed": request.config.seed, "summary": summary, "a": data["a"], "b": data["b"], "representative": data["representative"], "warnings": [WARNING]}
 
 @app.get("/api/v1/history")
-def history(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), session: Session = Depends(get_session)) -> dict:
+def history(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=1000000), session: Session = Depends(get_session)) -> dict:
     try:
         rows = session.scalars(select(Run).order_by(Run.created_at.desc(), Run.id.desc()).offset(offset).limit(limit)).all()
         return {"items": [{"id": r.id, "created_at": r.created_at.isoformat(), "kind": r.kind, "model_version": r.model_version, "seed": r.seed, "request": r.request_json, "summary": r.summary_json} for r in rows], "limit": limit, "offset": offset}

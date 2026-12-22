@@ -5,10 +5,7 @@ __pycache__/
 *.egg-info/
 *.db
 *.db-*
-*.sqlite
-*.sqlite3
-*.sqlite-*
-*.sqlite3-*
+*.sqlite*
 .env
 .env.*
 !.env.example
@@ -26,3 +23,8 @@ data/timing71_le_mans_2025.zip
 data/timing71_spa_2025.zip
 data/timing71_spa_2024.zip
 data/timing71_fuji_2025.zip
+
+# Local secrets and private keys
+.streamlit/secrets.toml
+*.pem
+*.key

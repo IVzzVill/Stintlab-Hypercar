@@ -105,3 +105,23 @@ def test_fuji_is_accepted_by_api_and_history(client):
     assert response.status_code == 200
     saved = c.get('/api/v1/history').json()['items'][0]['request']['config']
     assert saved['circuit_id'] == 'fuji_2025' and saved['stint_energy_limit_mj'] == 893
+
+
+@pytest.mark.parametrize("overrides", [
+    {"base_lap_s": 0.001},
+    {"traffic_interval_s": 0.001},
+    {"sc_rate_per_hour": 10000},
+    {"slow_zone_rate_per_hour": 10000},
+    {"fcy_rate_per_hour": 10000},
+    {"n_simulations": 2001},
+])
+def test_api_rejects_resource_exhaustion_inputs(client, overrides):
+    c, _ = client
+    request = payload()
+    request["config"].update(overrides)
+    assert c.post('/api/v1/simulate', json=request).status_code == 422
+
+
+def test_history_rejects_extreme_offset(client):
+    c, _ = client
+    assert c.get('/api/v1/history?offset=1000001').status_code == 422

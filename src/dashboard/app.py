@@ -1,5 +1,12 @@
 """Pit-wall dashboard for paired strategy exploration."""
 import os
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -90,8 +97,8 @@ if run or run_opt or run_sensitivity:
         else:
             with st.spinner('Simulating scenarios…'):
                 st.session_state['comparison'] = (*run_comparison(payload, os.environ.get('STINTLAB_API_URL', 'http://127.0.0.1:8000'), timeout=120), payload, profile, {'track': track_display, 'note': track_note})
-    except Exception as exc:
-        st.error(f'Could not complete the comparison: {exc}')
+    except Exception:
+        st.error('Could not complete the request. Check the configuration and try again.')
 
 saved = st.session_state.get('comparison')
 if saved:

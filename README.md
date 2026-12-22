@@ -99,7 +99,7 @@ The CI workflow runs pytest on Python 3.11 and 3.12 for pushes and pull requests
 
 ```powershell
 docker build -t stintlab-hypercar .
-docker run --rm -p 8501:8501 stintlab-hypercar
+docker run --rm -p 127.0.0.1:8501:8501 stintlab-hypercar
 ```
 
 Open http://localhost:8501. The container runs the dashboard only; configure `STINTLAB_API_URL` to use an accessible external API.
@@ -111,3 +111,7 @@ Further work includes weather calibration, measured energy and pit data, verifie
 ## License
 
 A license has not yet been selected.
+
+## Deployment security
+
+The API has no authentication: run it on localhost only or place it behind an authenticated gateway before exposing it. Its history endpoint returns saved requests and results. The public Streamlit dashboard can consume substantial CPU; use platform access controls and resource limits where needed. Configure `STINTLAB_API_URL` only with a trusted endpoint and use HTTPS for remote connections. API input limits reduce, but do not eliminate, denial-of-service risks. Never commit `.streamlit/secrets.toml`, credentials or local databases.

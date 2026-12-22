@@ -264,3 +264,19 @@ def test_dashboard_selector_contains_only_wec_profiles():
     assert any('Le Mans' in x for x in choices) and any('Spa' in x for x in choices) and any('Fuji' in x for x in choices)
     assert not any('Nürburgring' in x for x in choices)
     assert not app.exception
+
+
+def test_dashboard_error_does_not_expose_exception(monkeypatch):
+    pytest.importorskip('streamlit')
+    from pathlib import Path
+    from streamlit.testing.v1 import AppTest
+
+    def fail(*args, **kwargs):
+        raise RuntimeError('sensitive-internal-detail')
+
+    monkeypatch.setattr('src.dashboard.service.run_comparison', fail)
+    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / 'src/dashboard/app.py'), default_timeout=30).run()
+    next(button for button in app.button if button.label == 'Compare strategies').click().run()
+    assert not app.exception
+    assert any('Could not complete the request' in item.value for item in app.error)
+    assert all('sensitive-internal-detail' not in item.value for item in app.error)

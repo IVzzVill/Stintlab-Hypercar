@@ -8,3 +8,10 @@ __pycache__
 *.db
 *.db-journal
 data/*.zip
+
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+*.sqlite*
+*.db-*
