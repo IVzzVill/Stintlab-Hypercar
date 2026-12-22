@@ -245,3 +245,5 @@ with st.expander('Assumptions and limits'):
     st.write('Illustrative results do not represent a full grid or FIA regulatory validation. Events, traffic, degradation and energy are approximations. Wins compare A and B; median delta uses pairs with equal lap counts only.')
     st.write('Weather and tyre changes are simplified. Refuelling savings compare the same stop against a full fill without simulating a counterfactual race.')
     st.write(FUJI_NOTE)
+
+st.caption('StintLab Hypercar is an independent, non-commercial portfolio project. It is not affiliated with or endorsed by the FIA, WEC, any manufacturer, or any circuit.')

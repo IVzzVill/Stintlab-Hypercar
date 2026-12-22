@@ -28,3 +28,6 @@ data/timing71_fuji_2025.zip
 .streamlit/secrets.toml
 *.pem
 *.key
+
+# Historical third-party data kept locally only
+data/private/

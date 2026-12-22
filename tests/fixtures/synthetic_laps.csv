@@ -1,0 +1,5 @@
+lap,lap_time_s,sector1_s,sector2_s,sector3_s,elapsed_s,pit_crossing
+1,120,30,40,50,120,False
+2,123,31,41,51,243,True
+3,126,32,42,52,369,False
+4,129,33,43,53,498,True

@@ -111,38 +111,32 @@ def test_final_lap_can_use_reserve_without_unnecessary_stop():
     assert car.deficit == 0
 
 
-def test_real_2025_lap_dataset_integrity():
+def test_synthetic_lap_dataset_integrity():
     import csv
     from pathlib import Path
-    data = Path(__file__).resolve().parents[1] / 'data' / 'lemans_2025_83_all_laps.csv'
-    with data.open(newline='', encoding='utf-8') as f:
+    with (Path(__file__).resolve().parent / 'fixtures/synthetic_laps.csv').open(newline='', encoding='utf-8') as f:
         rows = list(csv.DictReader(f))
-    assert [int(row['lap']) for row in rows] == list(range(1, 388))
-    assert sum(row['pit_crossing'] == 'True' for row in rows) == 32
+    assert [int(row['lap']) for row in rows] == [1, 2, 3, 4]
+    assert sum(row['pit_crossing'] == 'True' for row in rows) == 2
     previous = 0.0
     for row in rows:
-        elapsed = float(row['elapsed_s'])
-        lap = float(row['lap_time_s'])
-        assert elapsed - previous == pytest.approx(lap, abs=.002)
-        assert sum(float(row[f'sector{i}_s']) for i in (1, 2, 3)) == pytest.approx(lap, abs=.003)
+        elapsed, lap = float(row['elapsed_s']), float(row['lap_time_s'])
+        assert elapsed - previous == pytest.approx(lap)
+        assert sum(float(row[f'sector{i}_s']) for i in (1, 2, 3)) == pytest.approx(lap)
         previous = elapsed
-    assert previous == pytest.approx(86573.332, abs=.001)
 
 
 def test_full_course_yellow_priority():
     events = (Event(0, 10, "slow"), Event(1, 9, "fcy"), Event(2, 8, "sc"))
     assert [event_state(events, t) for t in (0, 1, 2, 10)] == ["slow", "fcy", "sc", "green"]
 
-def test_replay_neutralization_intervals():
+def test_synthetic_neutralization_intervals():
     import csv
     from pathlib import Path
-    p=Path(__file__).resolve().parents[1]/"data"/"lemans_2025_neutralizations_replay.csv"
-    with p.open(encoding="utf-8", newline="") as f: rows=list(csv.DictReader(f))
-    assert sum(r["kind"]=="sc" for r in rows)==1
-    assert sum(r["kind"]=="fcy" for r in rows)==11
-    assert sum(r["kind"]=="slow" for r in rows)==5
-    assert sum(float(r["duration_s"]) for r in rows if r["kind"]=="slow")==pytest.approx(2009,abs=2)
-    assert sum(float(r["duration_s"]) for r in rows if r["kind"]=="sc")==pytest.approx(2361,abs=2)
+    with (Path(__file__).resolve().parent / 'fixtures/synthetic_neutralizations.csv').open(encoding='utf-8', newline='') as f:
+        rows = list(csv.DictReader(f))
+    assert [r['kind'] for r in rows] == ['slow', 'fcy', 'sc']
+    assert [float(r['duration_s']) for r in rows] == [60, 90, 180]
 
 
 def test_lap_event_begins_midway_and_ends_midway():
@@ -195,16 +189,12 @@ def test_sector_durations_and_partial_zone():
     assert factor == pytest.approx(.981)
 
 
-def test_historical_calendar_origin_and_order():
+def test_synthetic_calendar_origin_and_order():
     from scripts.compare_historical_2025 import historical_calendar
     from pathlib import Path
-    path = Path(__file__).resolve().parents[1] / 'data' / 'lemans_2025_neutralizations_replay.csv'
-    events = historical_calendar(path)
-    assert len(events) == 17
-    assert all(e.end_s > e.start_s for e in events)
-    sc = next(e for e in events if e.kind == 'sc')
-    assert sc.start_s == pytest.approx(40308.990, abs=.002)
-    assert sc.end_s - sc.start_s == pytest.approx(2361.254, abs=.002)
+    events = historical_calendar(Path(__file__).resolve().parent / 'fixtures/synthetic_neutralizations.csv')
+    assert [e.start_s for e in events] == [120, 300, 600]
+    assert [e.end_s - e.start_s for e in events] == [60, 90, 180]
 
 
 def test_sector_boundary_neutralization():
@@ -216,17 +206,15 @@ def test_sector_boundary_neutralization():
     assert total == pytest.approx(102)
 
 
-def test_historical_slow_zone_sector_mapping():
+def test_synthetic_slow_zone_sector_mapping():
     from scripts.compare_historical_2025 import slow_zone_sectors, historical_calendar
     from pathlib import Path
-    assert slow_zone_sectors('NEXT SLOW AT MP 5, SLOW AT ZONE 3 (MP 6)') == (2,)
-    assert slow_zone_sectors('NEXT SLOW AT MP 11, SLOW AT ZONES 4, 5 (MP 12, MP 17)') == (2, 3)
-    assert slow_zone_sectors('NEXT SLOW AT MP 29, SLOW AT ZONE 8 (MP 30)') == (3,)
+    assert slow_zone_sectors('SLOW AT ZONE 3 (MP 6)') == (2,)
+    assert slow_zone_sectors('SLOW AT ZONES 4, 5 (MP 12, MP 17)') == (2, 3)
     with pytest.raises(ValueError): slow_zone_sectors('UNKNOWN ZONE')
-    path=Path(__file__).resolve().parents[1]/'data'/'lemans_2025_neutralizations_replay.csv'
-    events=historical_calendar(path)
-    assert [e.sectors for e in events if e.kind=='slow'] == [(2,), (3,), (2,3), (1,), (1,)]
-    assert all(e.sectors is None for e in events if e.kind in ('fcy','sc'))
+    events = historical_calendar(Path(__file__).resolve().parent / 'fixtures/synthetic_neutralizations.csv')
+    assert events[0].sectors == (2,) and events[0].zones == (3,)
+    assert all(e.sectors is None for e in events[1:])
 
 
 def test_position_zone_eight_uses_length_and_speed_limit():
@@ -334,36 +322,23 @@ def test_replay_rejects_incomplete_or_invalid_schedule():
     with pytest.raises(ValueError): _race(cfg,Strategy(),(),np.random.SeedSequence(1),np.zeros(10),replay_pit_laps=frozenset({4}),replay_laps=4)
 
 
-def test_aligned_pits_dataset_matches_real_markers():
+def test_synthetic_pit_markers_align_with_laps():
     import csv
     from pathlib import Path
-    root=Path(__file__).resolve().parents[1]/'data'
-    with (root/'lemans_2025_aligned_pits_comparison.csv').open(encoding='utf8',newline='') as f: rows=list(csv.DictReader(f))
-    assert len(rows)==387
-    assert sum(r['real_pit_entry_marker']=='True' for r in rows)==32
-    assert all((rows[i]['sim_pit_service_before_lap']=='True')==(rows[i-1]['real_pit_entry_marker']=='True') for i in range(1,len(rows)))
+    root = Path(__file__).resolve().parent / 'fixtures'
+    with (root / 'synthetic_laps.csv').open(encoding='utf8', newline='') as f: laps = list(csv.DictReader(f))
+    with (root / 'synthetic_pits.csv').open(encoding='utf8', newline='') as f: pits = list(csv.DictReader(f))
+    assert [int(r['lap']) for r in laps if r['pit_crossing'] == 'True'] == [int(r['after_lap']) for r in pits]
 
 
-def test_reference_energy_profile_has_no_deficit_in_historical_replay():
-    import csv
-    from pathlib import Path
-    from scripts.compare_historical_2025 import historical_calendar
+def test_synthetic_energy_profile_no_deficit_in_replay():
     from src.engine.simulator import _race
-    root=Path(__file__).resolve().parents[1]
-    with (root/'data'/'lemans_2025_83_all_laps.csv').open(encoding='utf8',newline='') as f:
-        rows=list(csv.DictReader(f))
-    pits=frozenset(int(r['lap']) for r in rows if r['pit_crossing']=='True')
-    cfg=RaceConfig(n_simulations=1,seed=42)
-    _,ts,cs,_=np.random.SeedSequence(42).spawn(1)[0].spawn(4)
-    noise=np.random.default_rng(ts).exponential(1,size=math.ceil((86400+5000)/cfg.traffic_interval_s)+1)
-    car=_race(cfg,Strategy(),historical_calendar(root/'data'/'lemans_2025_neutralizations_replay.csv'),cs,noise,replay_pit_laps=pits,replay_laps=387)
-    assert cfg.energy_per_green_lap_mj==68
-    assert cfg.deficit_penalty_s>0
-    assert car.deficit==pytest.approx(0) and car.penalties==0
-    assert len(car.pits)==32
+    cfg=RaceConfig(n_simulations=1, seed=42, traffic_mean_s=0, pit_sigma_s=0)
+    car=_race(cfg, Strategy(), (), np.random.SeedSequence(1), np.zeros(1000), replay_pit_laps=frozenset({2}), replay_laps=4)
+    assert car.deficit == pytest.approx(0) and len(car.pits) == 1
     for pit in car.pits:
-        assert pit['refill_mj']==pytest.approx(pit['refill_s']*cfg.stint_energy_limit_mj/cfg.full_refuel_time_s)
-        assert pit['energy_before_mj']+pit['refill_mj']<=cfg.stint_energy_limit_mj+1e-8
+        assert pit['refill_mj'] == pytest.approx(pit['refill_s']*cfg.stint_energy_limit_mj/cfg.full_refuel_time_s)
+        assert pit['energy_before_mj'] + pit['refill_mj'] <= cfg.stint_energy_limit_mj + 1e-8
 
 
 def test_reference_energy_detects_unachievable_long_stint():
@@ -392,18 +367,16 @@ def test_factorial_energy_profiles_match_geometries_and_seeds():
         assert float(c['delta_mae_68_minus_72_s'])==pytest.approx(float(b['mae_370_s'])-float(a['mae_370_s']),abs=1e-6)
 
 
-def test_official_pit_lane_durations_match_clock_and_total():
+def test_synthetic_pit_durations_match_clock():
     import csv
+    from datetime import datetime
     from pathlib import Path
-    path=Path(__file__).resolve().parents[1]/'data'/'lemans_2025_83_official_pits.csv'
-    with path.open(encoding='utf8',newline='') as f: rows=list(csv.DictReader(f))
-    def clock(s):
-        h,m,sec=s.split(':');return int(h)*3600+int(m)*60+float(sec)
-    assert len(rows)==32
-    assert [int(x['stop_number']) for x in rows]==list(range(1,33))
+    with (Path(__file__).resolve().parent / 'fixtures/synthetic_pits.csv').open(encoding='utf8', newline='') as f: rows = list(csv.DictReader(f))
+    assert [int(row['stop']) for row in rows] == [1, 2]
     for row in rows:
-        assert (clock(row['pit_out_local'])-clock(row['pit_in_local']))%86400 == pytest.approx(float(row['pit_lane_duration_s']),abs=.001)
-    assert sum(float(r['pit_lane_duration_s']) for r in rows)==pytest.approx(2710.234,abs=.001)
+        start = datetime.strptime(row['pit_in_local'], '%H:%M:%S.%f')
+        end = datetime.strptime(row['pit_out_local'], '%H:%M:%S.%f')
+        assert (end-start).total_seconds() == pytest.approx(float(row['pit_duration_s']))
 
 
 def test_replay_pit_losses_are_explicit_and_validated():

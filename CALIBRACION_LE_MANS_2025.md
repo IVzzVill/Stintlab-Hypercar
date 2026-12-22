@@ -1,5 +1,7 @@
 # Calibración exploratoria: Le Mans 2025
 
+StintLab Hypercar is an independent, non-commercial portfolio project. It is not affiliated with or endorsed by the FIA, WEC, any manufacturer, or any circuit.
+
 ## Referencia observada
 
 - Clasificación FIA: Ferrari 499P #83, 387 vueltas, 24:02:53.332 y 32 paradas. Mejor vuelta 3:26.562, que no equivale al ritmo medio en verde. https://api.fia.com/events/world-endurance-championship/season-2025/24-hours-le-mans/race-classification

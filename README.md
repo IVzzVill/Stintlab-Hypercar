@@ -1,5 +1,7 @@
 # StintLab Hypercar
 
+StintLab Hypercar is an independent, non-commercial portfolio project. It is not affiliated with or endorsed by the FIA, WEC, any manufacturer, or any circuit.
+
 **[Open the live dashboard](https://stintlab-hypercar.streamlit.app/)**
 
 StintLab is an endurance racing strategy simulator for exploring tyre, energy and pit-stop decisions. It combines a Python simulation engine, a FastAPI service with SQLite history, and a Streamlit dashboard.
@@ -77,7 +79,7 @@ tests/           Engine, API, dashboard and validation tests
 
 The Ferrari #83 completed **387 laps and 32 stops** at Le Mans 2025. Official lap records were extracted and checked for continuity, sector sums and cumulative times. Comparisons aligned with the observed laps and stops use future information and are diagnostic rather than independent predictions. Converting official pit-lane times into net losses also requires an assumption.
 
-Detailed source references, methods and results are available in the original Spanish reports:
+Historical raw timing and race-control data are not distributed with this repository. Tests use explicitly synthetic fixtures; historical scripts require separately obtained source data. The following reports provide concise source references and summaries:
 
 - [Le Mans 2025 validation](VALIDACION_LE_MANS_2025.md) and [calibration](CALIBRACION_LE_MANS_2025.md).
 - [Spa 2025 validation](VALIDACION_SPA_2025.md), [out-of-sample comparison](VALIDACION_SPA_FUERA_DE_MUESTRA.md) and [neutralisation diagnosis](DIAGNOSTICO_SPA_2024_2025.md).
@@ -112,7 +114,7 @@ Further work includes weather calibration, measured energy and pit data, verifie
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+The [MIT License](LICENSE) applies only to the project code. Third-party data and trademarks are not licensed under the project MIT License.
 
 ## Deployment security
 
