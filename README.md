@@ -1,5 +1,7 @@
 # StintLab Hypercar
 
+**[Open the live dashboard](https://stintlab-hypercar.streamlit.app/)**
+
 StintLab is an endurance racing strategy simulator for exploring tyre, energy and pit-stop decisions. It combines a Python simulation engine, a FastAPI service with SQLite history, and a Streamlit dashboard.
 
 The model is a portfolio project and an engineering exploration tool. Its results depend on assumptions and are not official predictions or a complete FIA WEC regulatory check.
@@ -110,7 +112,7 @@ Further work includes weather calibration, measured energy and pit data, verifie
 
 ## License
 
-A license has not yet been selected.
+This project is licensed under the [MIT License](LICENSE).
 
 ## Deployment security
 
