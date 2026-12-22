@@ -54,18 +54,18 @@ def _paired(config: RaceConfig, baseline: Strategy, candidate: Strategy) -> dict
 
 
 def explain(strategy: Strategy, baseline: Strategy, metrics: dict) -> str:
-    """Explain comparison on independent simulated scenarios in Spanish."""
+    """Explain the independent paired evaluation."""
     delta = metrics['same_lap_mean_delta_s']
-    delta_text = ('sin pares con igual número de vueltas' if delta is None else
-                  f"{delta:+.1f} s de media en {metrics['same_lap_count']} pares con igual número de vueltas (negativo favorece a la recomendación)")
-    stop = (f"parada oportunista con umbral de {strategy.sc_pit_threshold_fraction:.0%} de energía" if strategy.opportunistic_sc else 'sin parada oportunista')
-    return (f"Recomendación: {strategy.tyre_compound}, {strategy.tyre_max_stints} stint(s) por juego, "
+    delta_text = ('no pairs with equal lap counts' if delta is None else
+                  f"{delta:+.1f} s on average across {metrics['same_lap_count']} equal-lap pairs (negative favours the recommendation)")
+    stop = (f"opportunistic stop at {strategy.sc_pit_threshold_fraction:.0%} energy" if strategy.opportunistic_sc else 'no opportunistic stop')
+    return (f"Recommendation: {strategy.tyre_compound}, {strategy.tyre_max_stints} stint(s) per set, "
             f"lift and coast {strategy.lift_fraction:.0%}, {stop}. "
-            f"En evaluación independiente: diferencia media {metrics['mean_lap_delta']:+.3f} vueltas frente al baseline; {delta_text}. "
-            f"Victorias {metrics['wins']}/{metrics['n']}; riesgo de déficit {metrics['deficit_rate']:.1%} "
-            f"(baseline {metrics['baseline_deficit_rate']:.1%}); diferencia media de paradas {metrics['mean_pit_delta']:+.2f}. "
-            "Los stints más largos pueden ahorrar cambios de neumáticos a costa de mayor desgaste; "
-            "el ahorro energético penaliza el ritmo. Los efectos dependen de los supuestos del modelo.")
+            f"Independent evaluation: mean difference {metrics['mean_lap_delta']:+.3f} laps versus baseline; {delta_text}. "
+            f"Wins {metrics['wins']}/{metrics['n']}; deficit risk {metrics['deficit_rate']:.1%} "
+            f"(baseline {metrics['baseline_deficit_rate']:.1%}); mean pit stop difference {metrics['mean_pit_delta']:+.2f}. "
+            "Longer stints may save tyre changes at the cost of more wear; "
+            "saving energy reduces pace. Effects depend on model assumptions.")
 
 
 def optimize(config: RaceConfig, baseline: Strategy, candidates: Iterable[Strategy] | None = None) -> dict:
@@ -93,4 +93,4 @@ def optimize(config: RaceConfig, baseline: Strategy, candidates: Iterable[Strate
     return {'baseline': baseline.model_dump(mode='json'), 'recommended': winner['strategy'],
             'search_seed': config.seed, 'evaluation_seed': eval_seed, 'n_candidates': len(ranking),
             'ranking': ranking, 'evaluation': evaluation, 'explanation': explain(chosen, baseline, evaluation),
-            'warning': 'Optimización frente al baseline dentro del modelo; no representa una probabilidad real de victoria.'}
+            'warning': 'Optimisation against the baseline within the model; this is not a real-world win probability.'}

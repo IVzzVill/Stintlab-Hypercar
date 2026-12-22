@@ -36,7 +36,7 @@ def comparison_diagnostics(result: dict, strategies: list[dict]) -> dict:
     for label, cars, strategy in zip(('A', 'B'), (a, b), strategies):
         pit_counts = [len(car['pits']) for car in cars]
         lift_s = [car['laps'] * strategy.get('lift_penalty_s_at_10pct', 1.8) * strategy.get('lift_fraction', 0) / 0.1 for car in cars]
-        rows.append({'Estrategia': label, 'Paradas medias': sum(pit_counts)/len(cars), 'Mín. paradas': min(pit_counts), 'Máx. paradas': max(pit_counts), 'Tiempo medio lift (s)': sum(lift_s)/len(cars), 'Ahorro medio (MJ)': sum(car['energy_saved_mj'] for car in cars)/len(cars), 'Ahorro medio recarga (s)': sum(sum(p.get('refuel_time_saved_s', 0) for p in car['pits']) for car in cars)/len(cars), 'Con déficit': sum(car['deficit_mj'] > 0 for car in cars)})
+        rows.append({'Strategy': label, 'Mean pit stops': sum(pit_counts)/len(cars), 'Min pit stops': min(pit_counts), 'Max pit stops': max(pit_counts), 'Mean lift time (s)': sum(lift_s)/len(cars), 'Mean energy saving (MJ)': sum(car['energy_saved_mj'] for car in cars)/len(cars), 'Mean refuelling saving (s)': sum(sum(p.get('refuel_time_saved_s', 0) for p in car['pits']) for car in cars)/len(cars), 'With deficit': sum(car['deficit_mj'] > 0 for car in cars)})
     same = [(x,y) for x,y in zip(a,b) if x['laps']==y['laps']]
     return {'rows': rows, 'equal_pits': sum(len(x['pits']) == len(y['pits']) for x,y in zip(a,b)), 'a_fewer_pits': sum(len(x['pits']) < len(y['pits']) for x,y in zip(a,b)), 'b_fewer_pits': sum(len(y['pits']) < len(x['pits']) for x,y in zip(a,b)), 'equal_lap_deltas': [x['finish_s']-y['finish_s'] for x,y in same], 'lap_deltas': [x['laps']-y['laps'] for x,y in zip(a,b)]}
 
@@ -110,15 +110,15 @@ def comparison_matrix(result: dict) -> list[dict]:
     if not a or len(a)!=len(b): raise ValueError('Expected nonempty paired results')
     def avg(rows, fn): return sum(fn(r) for r in rows)/len(rows)
     metrics = [
-        ('Vueltas', lambda r: r['laps']),
-        ('Paradas', lambda r: len(r['pits'])),
-        ('Déficit · MJ', lambda r: r['deficit_mj']),
-        ('Ahorro recarga · s', lambda r: sum(p.get('refuel_time_saved_s',0) for p in r['pits'])),
+        ('Laps', lambda r: r['laps']),
+        ('Pit stops', lambda r: len(r['pits'])),
+        ('Deficit · MJ', lambda r: r['deficit_mj']),
+        ('Refuelling saving · s', lambda r: sum(p.get('refuel_time_saved_s',0) for p in r['pits'])),
     ]
-    return [{'Métrica':label, 'A':avg(a,fn), 'B':avg(b,fn), 'B − A':avg(b,fn)-avg(a,fn)} for label,fn in metrics]
+    return [{'Metric':label, 'A':avg(a,fn), 'B':avg(b,fn), 'B − A':avg(b,fn)-avg(a,fn)} for label,fn in metrics]
 
-FUJI_NOTE = ("Fuji Speedway: longitud FIA WEC de 4,563 km y BoP Ferrari 499P de 893 MJ; "
-             "ritmo y neutralizaciones ajustados de forma orientativa a #83 en 2025; límites de sectores, consumo y boxes siguen siendo estimaciones no calibradas.")
+FUJI_NOTE = ("Fuji Speedway: FIA WEC length 4.563 km and Ferrari 499P BoP 893 MJ; "
+             "pace and neutralisations are approximately adjusted to #83 in 2025; sector boundaries, energy consumption and pit stops remain uncalibrated estimates.")
 
 def display_kpis(result: dict) -> dict:
     """Compute pairwise metrics without comparing times at different distances."""
@@ -128,10 +128,10 @@ def display_kpis(result: dict) -> dict:
     n = len(a)
     if not n or n != len(b): raise ValueError('Expected nonempty paired results')
     wa, wb = summary['a_wins'], summary['b_wins']
-    leader = 'A' if wa > wb else 'B' if wb > wa else 'Empate'
+    leader = 'A' if wa > wb else 'B' if wb > wa else 'Tie'
     winning = max(wa, wb)
     deltas = [x['finish_s'] - y['finish_s'] for x, y in zip(a, b) if x['laps'] == y['laps']]
     savings = sum(sum(p.get('refuel_time_saved_s', 0) for p in car['pits']) for car in a + b) / (2*n)
-    return {'leader': leader, 'net_wins': abs(wa-wb), 'win_rate': winning/n if leader != 'Empate' else None,
+    return {'leader': leader, 'net_wins': abs(wa-wb), 'win_rate': winning/n if leader != 'Tie' else None,
             'median_delta_s': median(deltas) if deltas else None, 'same_lap_count': len(deltas),
             'mean_refuel_saved_s': savings}

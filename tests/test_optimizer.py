@@ -33,7 +33,7 @@ def test_optimization_reproducible_and_holdout_separate():
     assert first['evaluation_seed']!=first['search_seed']
     assert first['evaluation']['n']==3
     assert first['evaluation']['deficit_rate']==0
-    assert 'déficit' in first['explanation'] and 'vueltas' in first['explanation']
+    assert 'deficit' in first['explanation'] and 'laps' in first['explanation']
 
 def test_identical_baseline_is_exact_tie_even_with_pit_variance():
     config=RaceConfig(duration_hours=6,n_simulations=2,seed=33)

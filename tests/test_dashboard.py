@@ -39,7 +39,7 @@ def test_comparison_diagnostics_counts_paired_results():
     assert metrics['equal_pits'] == 1 and metrics['b_fewer_pits'] == 1
     assert metrics['equal_lap_deltas'] == [-2]
     assert metrics['lap_deltas'] == [0, 1]
-    assert metrics['rows'][1]['Tiempo medio lift (s)'] == pytest.approx(7.2)
+    assert metrics['rows'][1]['Mean lift time (s)'] == pytest.approx(7.2)
 
 
 def test_dashboard_custom_profile_exposes_track_conditions():
@@ -49,11 +49,11 @@ def test_dashboard_custom_profile_exposes_track_conditions():
     from streamlit.testing.v1 import AppTest
     app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'),default_timeout=30).run()
     assert not app.exception
-    app.selectbox[0].select('Escenario personalizado').run()
+    app.selectbox[0].select('Custom scenario').run()
     assert not app.exception
     labels={item.label for item in app.number_input}
-    assert {'Ritmo base (s/vuelta)','Energía máxima por stint (MJ)','Consumo en verde (MJ/vuelta)','Pérdida de pit lane (s)'} <= labels
-    assert any('geometría aproximada de Le Mans' in item.value for item in app.caption)
+    assert {'Base lap time (s/lap)','Maximum stint energy (MJ)','Green-flag consumption (MJ/lap)','Pit lane loss (s)'} <= labels
+    assert any('approximate Le Mans geometry' in item.value for item in app.caption)
 
 
 def test_dashboard_custom_profile_runs_with_editable_conditions(monkeypatch):
@@ -63,13 +63,13 @@ def test_dashboard_custom_profile_runs_with_editable_conditions(monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv('STINTLAB_API_URL','http://127.0.0.1:1')
     app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'),default_timeout=60).run()
-    app.selectbox[0].select('Escenario personalizado').run()
-    next(x for x in app.number_input if x.label=='Ritmo base (s/vuelta)').set_value(220.0)
+    app.selectbox[0].select('Custom scenario').run()
+    next(x for x in app.number_input if x.label=='Base lap time (s/lap)').set_value(220.0)
     app.button[0].click().run(timeout=60)
     assert not app.exception
     saved=app.session_state['comparison']
     assert saved[1]=='local' and saved[2]['config']['base_lap_s']==220.0
-    assert saved[3]=='Escenario personalizado'
+    assert saved[3]=='Custom scenario'
 
 
 def test_dashboard_optimization_renders_recommendation(monkeypatch):
@@ -78,13 +78,13 @@ def test_dashboard_optimization_renders_recommendation(monkeypatch):
     from pathlib import Path
     from streamlit.testing.v1 import AppTest
     app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'),default_timeout=90).run()
-    next(x for x in app.selectbox if x.label=='Duración (horas)').select(6)
-    next(x for x in app.slider if x.label=='Escenarios por fase de optimización').set_value(10)
-    next(x for x in app.button if x.label=='Buscar estrategia').click().run(timeout=90)
+    next(x for x in app.selectbox if x.label=='Duration (hours)').select(6)
+    next(x for x in app.slider if x.label=='Scenarios per optimisation phase').set_value(10)
+    next(x for x in app.button if x.label=='Find strategy').click().run(timeout=90)
     assert not app.exception
     result,_=app.session_state['optimization']
     assert result['n_candidates']==54 and result['evaluation']['n']==10
-    assert 'Recomendación:' in result['explanation']
+    assert 'Recommendation:' in result['explanation']
 
 
 def test_dashboard_spa_profile_uses_spa_parameters(monkeypatch):
@@ -93,10 +93,10 @@ def test_dashboard_spa_profile_uses_spa_parameters(monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv('STINTLAB_API_URL','http://127.0.0.1:1')
     app=AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'),default_timeout=60).run()
-    app.selectbox[0].select('Spa 2025 · referencia').run()
+    app.selectbox[0].select('Spa 2025 · reference').run()
     assert not app.exception
-    assert next(x for x in app.selectbox if x.label=='Duración (horas)').value==6
-    next(x for x in app.button if x.label=='Comparar estrategias').click().run(timeout=60)
+    assert next(x for x in app.selectbox if x.label=='Duration (hours)').value==6
+    next(x for x in app.button if x.label=='Compare strategies').click().run(timeout=60)
     assert not app.exception
     saved=app.session_state['comparison']
     assert saved[2]['config']['circuit_id']=='spa_2025'
@@ -151,10 +151,10 @@ def test_dashboard_sensitivity_renders_and_warns(monkeypatch):
                 'config': cfg.model_dump(), 'baseline': baseline.model_dump(), 'candidate': candidate.model_dump()}
     monkeypatch.setattr('src.dashboard.service.sensitivity_grid', fake_grid)
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'), default_timeout=30).run()
-    next(x for x in app.button if x.label == 'Calcular sensibilidad').click().run()
+    next(x for x in app.button if x.label == 'Calculate sensitivity').click().run()
     assert not app.exception
     assert app.session_state['sensitivity']['net_win_fraction'][0][1] == .5
-    assert any('10 escenarios por celda' in item.value for item in app.warning)
+    assert any('10 scenarios per cell' in item.value for item in app.warning)
 
 def test_csv_escapes_spreadsheet_formula():
     import csv
@@ -171,11 +171,11 @@ def test_dashboard_configures_fixed_and_reactive_policies(monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv('STINTLAB_API_URL', 'http://127.0.0.1:1')
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'), default_timeout=60).run()
-    next(x for x in app.selectbox if x.label == 'Duración (horas)').select(6).run()
-    next(x for x in app.checkbox if x.label.startswith('Clima cambiante')).check().run()
-    reactive = [x for x in app.checkbox if x.label == 'Cambio reactivo por clima']
+    next(x for x in app.selectbox if x.label == 'Duration (hours)').select(6).run()
+    next(x for x in app.checkbox if x.label.startswith('Changing weather')).check().run()
+    reactive = [x for x in app.checkbox if x.label == 'Weather-reactive tyre changes']
     reactive[1].check().run()
-    next(x for x in app.button if x.label == 'Comparar estrategias').click().run(timeout=60)
+    next(x for x in app.button if x.label == 'Compare strategies').click().run(timeout=60)
     assert not app.exception
     payload = app.session_state['comparison'][2]
     assert payload['config']['weather_enabled']
@@ -188,9 +188,9 @@ def test_refuel_savings_exposed_in_diagnostics_and_reports():
     car = {'laps': 5, 'finish_s': 1000, 'pits': [{'refuel_time_saved_s': 12.5}], 'energy_saved_mj': 0, 'deficit_mj': 0}
     result = {'a': [car], 'b': [car], 'summary': {'a_wins': 0, 'b_wins': 0, 'ties': 1}}
     diag = comparison_diagnostics(result, [{}, {}])
-    assert diag['rows'][0]['Ahorro medio recarga (s)'] == 12.5
+    assert diag['rows'][0]['Mean refuelling saving (s)'] == 12.5
     report = build_report('comparison', {'n_simulations': 1}, {'a': {}, 'b': {}}, result)
-    assert 'Ahorro medio recarga (s)' in report_csv(report)
+    assert 'Mean refuelling saving (s)' in report_csv(report)
     assert json.loads(report_json(report))['result']['a'][0]['pits'][0]['refuel_time_saved_s'] == 12.5
 
 
@@ -202,7 +202,7 @@ def test_pitwall_kpis_use_paired_equal_laps_and_refuel_mean():
               'a': [car(10, 100, 4), car(11, 110, 0)],
               'b': [car(10, 102, 8), car(10, 90, 0)]}
     kpi = display_kpis(result)
-    assert kpi['leader'] == 'Empate' and kpi['win_rate'] is None
+    assert kpi['leader'] == 'Tie' and kpi['win_rate'] is None
     assert kpi['median_delta_s'] == -2 and kpi['same_lap_count'] == 1
     assert kpi['mean_refuel_saved_s'] == 3
     result['b'][0]['laps'] = 9
@@ -214,21 +214,21 @@ def test_fuji_selector_uses_its_own_unvalidated_profile(monkeypatch):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv('STINTLAB_API_URL', 'http://127.0.0.1:1')
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'), default_timeout=60).run()
-    app.selectbox[0].select('Fuji 2025 · estimación').run()
-    assert any('no calibradas' in item.value and 'Fuji' in item.value for item in app.warning)
-    next(x for x in app.button if x.label == 'Comparar estrategias').click().run(timeout=60)
+    app.selectbox[0].select('Fuji 2025 · estimate').run()
+    assert any('uncalibrated' in item.value and 'Fuji' in item.value for item in app.warning)
+    next(x for x in app.button if x.label == 'Compare strategies').click().run(timeout=60)
     assert not app.exception
     saved = app.session_state['comparison']
     assert saved[2]['config']['circuit_id'] == 'fuji_2025'
     assert saved[2]['config']['base_lap_s'] == 91.5
-    assert 'no calibradas' in saved[4]['note'] and 'Fuji' in saved[4]['note']
-    assert {x.label for x in app.tabs} == {'Comparación A/B', 'Optimizador', 'Sensibilidad', 'Detalle de paradas / Clima'}
+    assert 'uncalibrated' in saved[4]['note'] and 'Fuji' in saved[4]['note']
+    assert {x.label for x in app.tabs} == {'A/B comparison', 'Optimiser', 'Sensitivity', 'Pit stops / Weather'}
 
 def test_csv_keeps_illustrative_track_metadata():
     from src.dashboard.service import report_csv
-    report = {'type':'comparison', 'seed':42, 'config':{}, 'strategies':{}, 'summary':{}, 'metrics':{}, 'metadata':{'track':'Fuji 2025 · estimación', 'note':'Parámetros estimados'}}
+    report = {'type':'comparison', 'seed':42, 'config':{}, 'strategies':{}, 'summary':{}, 'metrics':{}, 'metadata':{'track':'Fuji 2025 · estimate', 'note':'Parámetros estimados'}}
     exported = report_csv(report)
-    assert 'metadata.track,Fuji 2025 · estimación' in exported
+    assert 'metadata.track,Fuji 2025 · estimate' in exported
     assert 'metadata.note,Parámetros estimados' in exported
 
 
@@ -237,11 +237,11 @@ def test_custom_profile_offers_fuji_geometry():
     from pathlib import Path
     from streamlit.testing.v1 import AppTest
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1]/'src'/'dashboard'/'app.py'), default_timeout=30).run()
-    app.selectbox[0].select('Escenario personalizado').run()
-    next(x for x in app.selectbox if x.label == 'Geometría de referencia').select('Fuji 2025 · estimación').run()
+    app.selectbox[0].select('Custom scenario').run()
+    next(x for x in app.selectbox if x.label == 'Reference geometry').select('Fuji 2025 · estimate').run()
     assert not app.exception
-    assert any('Fuji' in item.value and 'no calibradas' in item.value for item in app.warning)
-    assert next(x for x in app.number_input if x.label == 'Ritmo base (s/vuelta)').value == 91.5
+    assert any('Fuji' in item.value and 'uncalibrated' in item.value for item in app.warning)
+    assert next(x for x in app.number_input if x.label == 'Base lap time (s/lap)').value == 91.5
 
 
 def test_comparison_matrix_uses_scenario_means_without_time_mismatch():
@@ -249,11 +249,11 @@ def test_comparison_matrix_uses_scenario_means_without_time_mismatch():
     def car(laps, deficit, saved):
         return {'laps': laps, 'deficit_mj': deficit, 'pits': [{'refuel_time_saved_s': saved}]}
     rows = comparison_matrix({'a':[car(10,0,4), car(11,2,6)], 'b':[car(11,0,2),car(11,0,0)]})
-    by_name = {row['Métrica']:row for row in rows}
-    assert by_name['Vueltas']['B − A'] == pytest.approx(.5)
-    assert by_name['Déficit · MJ']['B − A'] == pytest.approx(-1)
-    assert by_name['Ahorro recarga · s']['A'] == pytest.approx(5)
-    assert by_name['Ahorro recarga · s']['B − A'] == pytest.approx(-4)
+    by_name = {row['Metric']:row for row in rows}
+    assert by_name['Laps']['B − A'] == pytest.approx(.5)
+    assert by_name['Deficit · MJ']['B − A'] == pytest.approx(-1)
+    assert by_name['Refuelling saving · s']['A'] == pytest.approx(5)
+    assert by_name['Refuelling saving · s']['B − A'] == pytest.approx(-4)
 
 def test_dashboard_selector_contains_only_wec_profiles():
     pytest.importorskip('streamlit'); pytest.importorskip('plotly')
