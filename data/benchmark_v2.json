@@ -1,0 +1,86 @@
+{
+  "cpu": "11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz",
+  "os": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.2",
+  "numpy": "2.5.5",
+  "workload": "simulate",
+  "config": {
+    "circuit_id": "lemans_2025",
+    "duration_hours": 24,
+    "n_simulations": 1000,
+    "seed": 42,
+    "base_lap_s": 209.0,
+    "stint_energy_limit_mj": 896.0,
+    "energy_per_green_lap_mj": 68.0,
+    "reserve_mj": 15.0,
+    "track_mean_c": 26.0,
+    "track_amplitude_c": 12.0,
+    "temperature_peak_local_hour": 15.0,
+    "start_local_hour": 16.0,
+    "weather_enabled": false,
+    "weather_initial": "dry",
+    "weather_interval_s": 900.0,
+    "weather_transition": [
+      [
+        0.9,
+        0.09,
+        0.01
+      ],
+      [
+        0.15,
+        0.7,
+        0.15
+      ],
+      [
+        0.02,
+        0.18,
+        0.8
+      ]
+    ],
+    "rain_sc_multiplier": 1.5,
+    "rain_fcy_multiplier": 1.5,
+    "rain_vsc_multiplier": 1.5,
+    "sc_rate_per_hour": 0.04,
+    "vsc_before_sc_probability": 0.0,
+    "vsc_duration_s": 690.0,
+    "slow_zone_rate_per_hour": 0.20833333333333334,
+    "fcy_rate_per_hour": 0.4583333333333333,
+    "fcy_duration_s": 161.05,
+    "fcy_lap_extra_s": 400.0,
+    "sc_duration_s": 2361.0,
+    "slow_zone_duration_s": 402.0,
+    "sc_lap_extra_s": 220.0,
+    "slow_zone_extra_s": 12.0,
+    "pit_lane_loss_s": 35.0,
+    "full_refuel_time_s": 40.0,
+    "docking_time_s": 1.2,
+    "tyre_service_s": 18.0,
+    "pit_sigma_s": 1.5,
+    "traffic_mean_s": 1.0,
+    "traffic_interval_s": 60.0,
+    "sc_pit_closed_s": 0.0,
+    "sc_pit_lane_factor": 1.0,
+    "deficit_penalty_s": 60.0
+  },
+  "strategy": {
+    "lift_fraction": 0.0,
+    "lift_penalty_s_at_10pct": 1.8,
+    "tyre_compound": "medium",
+    "tyre_max_stints": 2,
+    "weather_reactive": false,
+    "weather_min_laps": 3,
+    "weather_dry_stable_s": 600.0,
+    "weather_slick_compound": "medium",
+    "opportunistic_sc": false,
+    "sc_pit_threshold_fraction": 0.5
+  },
+  "repetitions": 5,
+  "durations_s": [
+    18.285724800000025,
+    18.35705670000243,
+    17.817129699997167,
+    17.241794800000207,
+    19.053801199999725
+  ],
+  "median_s": 18.285724800000025
+}
